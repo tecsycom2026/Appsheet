@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peru Fibra · Centro de Datos — TECSYCOM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --prim:#0f2d52;--prim2:#1a5a9a;--acc:#e63946;
+  --bg:#eef2f7;--white:#fff;--bdr:#cdd6e0;
+  --txt:#1e2d3d;--muted:#6b7a8d;--shadow:0 2px 8px rgba(0,0,0,.1);--r:8px
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);font-size:13px;min-height:100vh}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,var(--prim),var(--prim2));color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 14px rgba(0,0,0,.22)}
+.hdr-brand{display:flex;align-items:center;gap:12px}
+.hdr-ico{width:38px;height:38px;background:rgba(255,255,255,.18);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;letter-spacing:-1px}
+.hdr-t{font-size:17px;font-weight:700;letter-spacing:.3px}
+.hdr-s{font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:1.2px;margin-top:1px}
+.hdr-meta{font-size:11px;opacity:.7;text-align:right;line-height:1.6}
+
+/* ── TABS ── */
+.tabs{background:var(--white);border-bottom:2px solid var(--bdr);padding:0 22px;display:flex;gap:2px}
+.tab-btn{padding:11px 22px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s;display:flex;align-items:center;gap:8px}
+.tab-btn:hover{color:var(--prim)}
+.tab-btn.on{color:var(--prim);border-bottom-color:var(--prim)}
+.tab-ct{background:var(--bg);color:var(--muted);border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;transition:all .18s}
+.tab-btn.on .tab-ct{background:var(--prim);color:#fff}
+
+/* ── MAIN ── */
+.main{padding:18px 22px}
+.tab-panel{display:none}.tab-panel.on{display:block}
+
+/* ── UPLOAD ── */
+.upzone{border:2px dashed var(--bdr);border-radius:var(--r);padding:52px 24px;text-align:center;background:var(--white);cursor:pointer;transition:all .2s;margin-bottom:18px}
+.upzone:hover,.upzone.drag{border-color:var(--prim2);background:#e8f1fc}
+.upico{font-size:52px;margin-bottom:10px}
+.upt{font-size:15px;font-weight:700;color:var(--prim);margin-bottom:6px}
+.ups{color:var(--muted);font-size:12px;margin-bottom:16px;line-height:1.6}
+.btn-up{background:var(--prim);color:#fff;border:none;padding:10px 26px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;transition:background .2s}
+.btn-up:hover{background:var(--prim2)}
+.tag-fmt{display:inline-block;background:#e3ecf8;color:var(--prim2);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600;margin-top:8px}
+
+/* ── STATS ── */
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.scard{background:var(--white);border-radius:var(--r);padding:11px 15px;min-width:100px;flex:1;box-shadow:var(--shadow);border-left:4px solid var(--bdr)}
+.slbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sval{font-size:21px;font-weight:800;color:var(--prim);margin-top:2px}
+
+/* ── FILTERS ── */
+.fcard{background:var(--white);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px}
+.flbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.fi,.fs{border:1px solid var(--bdr);border-radius:6px;padding:7px 10px;font-size:12px;background:var(--white);color:var(--txt);outline:none;transition:border-color .18s;min-width:120px}
+.fi:focus,.fs:focus{border-color:var(--prim2)}
+.factions{display:flex;gap:7px;margin-left:auto;align-items:flex-end}
+
+/* ── BUTTONS ── */
+.btn{border:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;transition:all .18s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-prim{background:var(--prim);color:#fff}.btn-prim:hover{background:var(--prim2)}
+.btn-grn{background:#198754;color:#fff}.btn-grn:hover{background:#157347}
+.btn-sec{background:var(--bg);color:var(--txt);border:1px solid var(--bdr)}.btn-sec:hover{background:var(--bdr)}
+.btn-red{background:transparent;color:var(--acc);border:1px solid var(--acc)}.btn-red:hover{background:var(--acc);color:#fff}
+
+/* ── COLUMN TOGGLE ── */
+.ctpanel{background:var(--white);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow);display:none}
+.ctpanel.on{display:block}
+.cttitle{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.ctgrid{display:flex;flex-wrap:wrap;gap:6px}
+.ctchip{background:var(--bg);padding:4px 10px;border-radius:20px;cursor:pointer;font-size:11px;user-select:none;border:1px solid transparent;transition:all .15s;color:var(--muted)}
+.ctchip:hover{border-color:var(--prim2)}
+.ctchip.on{background:#dbeafe;border-color:var(--prim2);color:var(--prim);font-weight:600}
+
+/* ── TABLE ── */
+.tcard{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.ttbar{padding:9px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bdr);background:var(--bg)}
+.tinfo{font-size:12px;color:var(--muted)}
+.tscroll{overflow-x:auto;max-height:520px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+thead th{background:var(--prim);color:#fff;padding:9px 11px;text-align:left;font-weight:600;position:sticky;top:0;z-index:2;cursor:pointer;user-select:none;transition:background .15s}
+thead th:hover{background:var(--prim2)}
+thead th.asc::after{content:' ▲';font-size:9px}
+thead th.dsc::after{content:' ▼';font-size:9px}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#e4edf8}
+tbody td{padding:7px 11px;border-bottom:1px solid #f0f0f0;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+
+/* ── BADGES ── */
+.bx{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap}
+.bx-FIN{background:#d4edda;color:#155724}
+.bx-PRO{background:#cce5ff;color:#004085}
+.bx-CAM{background:#d1ecf1;color:#0c5460}
+.bx-PGM{background:#fff3cd;color:#856404}
+.bx-AUS{background:#ffe5d0;color:#7a3a00}
+.bx-CAN{background:#f8d7da;color:#721c24}
+.bx-REP{background:#e2d9f3;color:#4a1e7a}
+.bx-REV{background:#e2e3e5;color:#383d41}
+.bx-DER{background:#d6d8f7;color:#2c2c8c}
+.bx-PEN{background:#fff3cd;color:#856404}
+.bx-DEF{background:#e9ecef;color:#495057}
+
+/* ── PAGINATION ── */
+.pgn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);flex-wrap:wrap}
+.pgbtn{border:1px solid var(--bdr);background:var(--white);padding:5px 11px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;transition:all .18s;min-width:34px}
+.pgbtn:hover:not(:disabled){background:var(--prim);color:#fff;border-color:var(--prim)}
+.pgbtn.on{background:var(--prim);color:#fff;border-color:var(--prim)}
+.pgbtn:disabled{opacity:.35;cursor:not-allowed}
+.pginfo{font-size:12px;color:var(--muted);margin-left:4px}
+
+/* ── EMPTY ── */
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty-ico{font-size:44px;margin-bottom:10px}
+.empty-t{font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<div class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-ico">PF</div>
+    <div>
+      <div class="hdr-t">Peru Fibra · Centro de Datos</div>
+      <div class="hdr-s">TECSYCOM · Gestión Unificada de Operaciones</div>
+    </div>
+  </div>
+  <div class="hdr-meta" id="hdrMeta">Sin datos cargados</div>
+</div>
+
+<!-- ═══════════════════════ TABS ═══════════════════════ -->
+<div class="tabs">
+  <button class="tab-btn on" onclick="switchTab('altas')">
+    🔌 Altas
+    <span class="tab-ct" id="cnt-altas">0</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('averias')">
+    🔧 Averías
+    <span class="tab-ct" id="cnt-averias">0</span>
+  </button>
+</div>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<div class="main">
+
+  <!-- ────────── TAB ALTAS ────────── -->
+  <div id="tab-altas" class="tab-panel on">
+
+    <div id="up-altas" class="upzone"
+      ondragover="onDragOver(event)" ondragleave="onDragLeave(event)"
+      ondrop="onDrop(event,'altas')" onclick="triggerPick('altas')">
+      <div class="upico">📋</div>
+      <div class="upt">Cargar datos de ALTAS — Peru Fibra</div>
+      <div class="ups">
+        Arrastra aquí el CSV descargado de AppSheet<br>
+        <span class="tag-fmt">CSV · separador punto y coma · UTF-8</span>
+      </div>
+      <button class="btn-up" onclick="event.stopPropagation();triggerPick('altas')">Seleccionar archivo</button>
+      <input type="file" id="file-altas" accept=".csv,.txt" style="display:none" onchange="onFilePick(event,'altas')">
+    </div>
+
+    <div id="dp-altas" style="display:none">
+      <div id="stats-altas" class="stats"></div>
+
+      <div class="fcard">
+        <div class="fg">
+          <span class="flbl">Búsqueda libre</span>
+          <input class="fi" id="srch-altas" placeholder="Técnico, cliente, dirección, SN…" oninput="doFilter('altas')" style="min-width:190px">
+        </div>
+        <div class="fg">
+          <span class="flbl">Estado</span>
+          <select class="fs" id="f-estado-altas" onchange="doFilter('altas')"><option value="">Todos</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Cuadrilla</span>
+          <select class="fs" id="f-cuadrilla-altas" onchange="doFilter('altas')"><option value="">Todas</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Zona</span>
+          <select class="fs" id="f-zona-altas" onchange="doFilter('altas')"><option value="">Todas</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Tramo</span>
+          <select class="fs" id="f-tramo-altas" onchange="doFilter('altas')"><option value="">Todos</option></select>
+        </div>
+        <div class="factions">
+          <button class="btn btn-sec" onclick="clearF('altas')">✕ Limpiar</button>
+          <button class="btn btn-sec" onclick="toggleCT('altas')">⚙ Columnas</button>
+          <button class="btn btn-grn" onclick="doExport('altas')">📥 Exportar Excel</button>
+          <button class="btn btn-red" onclick="resetTab('altas')">🗑 Nuevo CSV</button>
+        </div>
+      </div>
+
+      <div id="ct-altas" class="ctpanel">
+        <div class="cttitle">
+          <span>Columnas visibles — clic para activar/ocultar</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="selectAllCols('altas',true)">Todas</button>
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="selectAllCols('altas',false)">Ninguna</button>
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="resetDefCols('altas')">Por defecto</button>
+          </div>
+        </div>
+        <div id="ctg-altas" class="ctgrid"></div>
+      </div>
+
+      <div class="tcard">
+        <div class="ttbar">
+          <span class="tinfo" id="ti-altas">—</span>
+          <span style="font-size:11px;color:var(--muted)">Haz clic en encabezado para ordenar</span>
+        </div>
+        <div class="tscroll">
+          <table><thead id="th-altas"></thead><tbody id="tb-altas"></tbody></table>
+          <div id="em-altas" class="empty" style="display:none">
+            <div class="empty-ico">🔍</div>
+            <div class="empty-t">Sin resultados con los filtros actuales</div>
+          </div>
+        </div>
+      </div>
+      <div id="pg-altas" class="pgn"></div>
+    </div>
+  </div>
+
+  <!-- ────────── TAB AVERIAS ────────── -->
+  <div id="tab-averias" class="tab-panel">
+
+    <div id="up-averias" class="upzone"
+      ondragover="onDragOver(event)" ondragleave="onDragLeave(event)"
+      ondrop="onDrop(event,'averias')" onclick="triggerPick('averias')">
+      <div class="upico">🔧</div>
+      <div class="upt">Cargar datos de AVERÍAS — Peru Fibra</div>
+      <div class="ups">
+        Arrastra aquí el CSV descargado de AppSheet<br>
+        <span class="tag-fmt">CSV · separador punto y coma · UTF-8</span>
+      </div>
+      <button class="btn-up" onclick="event.stopPropagation();triggerPick('averias')">Seleccionar archivo</button>
+      <input type="file" id="file-averias" accept=".csv,.txt" style="display:none" onchange="onFilePick(event,'averias')">
+    </div>
+
+    <div id="dp-averias" style="display:none">
+      <div id="stats-averias" class="stats"></div>
+
+      <div class="fcard">
+        <div class="fg">
+          <span class="flbl">Búsqueda libre</span>
+          <input class="fi" id="srch-averias" placeholder="Ticket, técnico, cliente, SN…" oninput="doFilter('averias')" style="min-width:190px">
+        </div>
+        <div class="fg">
+          <span class="flbl">Estado</span>
+          <select class="fs" id="f-estado-averias" onchange="doFilter('averias')"><option value="">Todos</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Cuadrilla</span>
+          <select class="fs" id="f-cuadrilla-averias" onchange="doFilter('averias')"><option value="">Todas</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Zona</span>
+          <select class="fs" id="f-zona-averias" onchange="doFilter('averias')"><option value="">Todas</option></select>
+        </div>
+        <div class="fg">
+          <span class="flbl">Tipo</span>
+          <select class="fs" id="f-tipo-averias" onchange="doFilter('averias')"><option value="">Todos</option></select>
+        </div>
+        <div class="factions">
+          <button class="btn btn-sec" onclick="clearF('averias')">✕ Limpiar</button>
+          <button class="btn btn-sec" onclick="toggleCT('averias')">⚙ Columnas</button>
+          <button class="btn btn-grn" onclick="doExport('averias')">📥 Exportar Excel</button>
+          <button class="btn btn-red" onclick="resetTab('averias')">🗑 Nuevo CSV</button>
+        </div>
+      </div>
+
+      <div id="ct-averias" class="ctpanel">
+        <div class="cttitle">
+          <span>Columnas visibles — clic para activar/ocultar</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="selectAllCols('averias',true)">Todas</button>
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="selectAllCols('averias',false)">Ninguna</button>
+            <button class="btn btn-sec" style="font-size:10px;padding:3px 9px" onclick="resetDefCols('averias')">Por defecto</button>
+          </div>
+        </div>
+        <div id="ctg-averias" class="ctgrid"></div>
+      </div>
+
+      <div class="tcard">
+        <div class="ttbar">
+          <span class="tinfo" id="ti-averias">—</span>
+          <span style="font-size:11px;color:var(--muted)">Haz clic en encabezado para ordenar</span>
+        </div>
+        <div class="tscroll">
+          <table><thead id="th-averias"></thead><tbody id="tb-averias"></tbody></table>
+          <div id="em-averias" class="empty" style="display:none">
+            <div class="empty-ico">🔍</div>
+            <div class="empty-t">Sin resultados con los filtros actuales</div>
+          </div>
+        </div>
+      </div>
+      <div id="pg-averias" class="pgn"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ╔══════════════════════════════════════════╗
+// ║             CONFIGURACIÓN                ║
+// ╚══════════════════════════════════════════╝
+const CFG = {
+  altas: {
+    defCols: ['IDoperacion','Estado','SubEstado','Fecha_Gestion','Tramo_Atencio',
+              'nom_cliente','dni_cliente','Cuadrilla','Partner','Zona','Distrito',
+              'H_Progra','H_Inicio','H_Proceso','H_Cierre','H_Cancel','TipoONT'],
+    badgeCols: new Set(['Estado','SubEstado']),
+    filters: ['estado','cuadrilla','zona','tramo'],
+    filterCols: {estado:'Estado', cuadrilla:'Cuadrilla', zona:'Zona', tramo:'Tramo_Atencio'}
+  },
+  averias: {
+    defCols: ['IDticket','TicketU','TicketS','Estado','SubEstado','Fecha_Gestion',
+              'TIPO','MOTIVO','DERIVACION','nom_cliente','Cuadrilla','Zona',
+              'Distrito','Tramo','H_Progra','H_Inicio','H_Proceso','H_Cierre',
+              'H_Cancel','Solucion'],
+    badgeCols: new Set(['Estado','SubEstado','Estado_op']),
+    filters: ['estado','cuadrilla','zona','tipo'],
+    filterCols: {estado:'Estado', cuadrilla:'Cuadrilla', zona:'Zona', tipo:'TIPO'}
+  }
+};
+
+// ╔══════════════════════════════════════════╗
+// ║               STATE                      ║
+// ╚══════════════════════════════════════════╝
+const S = {
+  altas:   { raw:[], filtered:[], headers:[], vis:new Set(), page:1, ps:50, sc:null, sd:1 },
+  averias: { raw:[], filtered:[], headers:[], vis:new Set(), page:1, ps:50, sc:null, sd:1 }
+};
+
+// ╔══════════════════════════════════════════╗
+// ║             CSV PARSER                   ║
+// ╚══════════════════════════════════════════╝
+function parseCSV(raw) {
+  // Remove BOM
+  if(raw.charCodeAt(0)===0xFEFF) raw=raw.slice(1);
+  
+  const rows=[];
+  let i=0, n=raw.length;
+  
+  while(i<n){
+    const row=[]; let field='';
+    rowLoop: while(i<n){
+      const c=raw[i];
+      if(c==='"'){
+        i++;
+        while(i<n){
+          if(raw[i]==='"'){
+            if(raw[i+1]==='"'){field+='"';i+=2;}
+            else{i++;break;}
+          } else { field+=raw[i];i++; }
+        }
+      } else if(c===';'){ row.push(field);field='';i++; }
+      else if(c==='\r'){ i++; }
+      else if(c==='\n'){ i++;break rowLoop; }
+      else { field+=c;i++; }
+    }
+    row.push(field);
+    if(row.length>1||(row.length===1&&row[0].trim())) rows.push(row);
+  }
+  
+  if(!rows.length) return {headers:[],data:[]};
+  const headers=rows[0].map(h=>h.trim());
+  const data=rows.slice(1).map(row=>{
+    const obj={};
+    headers.forEach((h,k)=>{ obj[h]=(row[k]||'').trim(); });
+    return obj;
+  });
+  return {headers,data};
+}
+
+// ╔══════════════════════════════════════════╗
+// ║               BADGES                     ║
+// ╚══════════════════════════════════════════╝
+const BADGE_MAP = {
+  'FINALIZADO':'FIN','EN PROCESO':'PRO','EN CAMINO':'CAM',
+  'PROGRAMADO':'PGM','AUSENTE':'AUS','CANCELADO':'CAN',
+  'REPROGRAMADO':'REP','REAGENDADO':'REP','PENDIENTE':'PEN',
+  'REVISION':'REV','REVISIÓN':'REV','DERIVADO':'DER'
+};
+function badge(v){
+  const k=BADGE_MAP[(v||'').toUpperCase().trim()]||'DEF';
+  return `<span class="bx bx-${k}">${v||'—'}</span>`;
+}
+
+// ╔══════════════════════════════════════════╗
+// ║           LOAD CSV DATA                  ║
+// ╚══════════════════════════════════════════╝
+function loadData(tab, text, fname){
+  const {headers,data}=parseCSV(text);
+  if(!headers.length||!data.length){
+    alert('⚠ No se pudo leer el archivo.\nVerifica que sea el CSV exportado desde AppSheet.');
+    return;
+  }
+  
+  const s=S[tab]; const cfg=CFG[tab];
+  s.raw=data; s.headers=headers; s.page=1; s.sc=null; s.sd=1;
+  
+  // Columnas visibles por defecto (solo las que existen)
+  s.vis=new Set(cfg.defCols.filter(c=>headers.includes(c)));
+  if(s.vis.size<3) headers.slice(0,15).forEach(h=>s.vis.add(h));
+  
+  fillSelects(tab,headers,data);
+  buildChips(tab,headers);
+  doFilter(tab);
+  
+  document.getElementById('up-'+tab).style.display='none';
+  document.getElementById('dp-'+tab).style.display='block';
+  document.getElementById('cnt-'+tab).textContent=data.length;
+  
+  const ts=new Date().toLocaleString('es-PE',{hour12:false});
+  document.getElementById('hdrMeta').innerHTML=
+    `📂 ${tab.toUpperCase()}: ${fname}<br><small>${ts}</small>`;
+}
+
+// ╔══════════════════════════════════════════╗
+// ║          POPULATE SELECTS                ║
+// ╚══════════════════════════════════════════╝
+function fillSelects(tab,headers,data){
+  const cfg=CFG[tab];
+  cfg.filters.forEach(fk=>{
+    const col=cfg.filterCols[fk];
+    const id=`f-${fk}-${tab}`;
+    const el=document.getElementById(id);
+    if(!el||!headers.includes(col)) return;
+    const vals=[...new Set(data.map(r=>r[col]).filter(Boolean))].sort();
+    el.innerHTML='<option value="">Todos</option>'+vals.map(v=>`<option value="${escH(v)}">${escH(v)}</option>`).join('');
+  });
+}
+
+// ╔══════════════════════════════════════════╗
+// ║          COLUMN CHIPS                    ║
+// ╚══════════════════════════════════════════╝
+function buildChips(tab,headers){
+  const s=S[tab];
+  const g=document.getElementById('ctg-'+tab);
+  g.innerHTML='';
+  headers.forEach(col=>{
+    const d=document.createElement('div');
+    d.className='ctchip'+(s.vis.has(col)?' on':'');
+    d.textContent=col; d.dataset.col=col;
+    d.onclick=()=>{
+      if(s.vis.has(col)){ if(s.vis.size<=1) return; s.vis.delete(col); d.classList.remove('on'); }
+      else { s.vis.add(col); d.classList.add('on'); }
+      renderTable(tab);
+    };
+    g.appendChild(d);
+  });
+}
+
+function selectAllCols(tab,on){
+  const s=S[tab];
+  if(on) s.headers.forEach(h=>s.vis.add(h));
+  else { s.vis.clear(); if(s.headers[0]) s.vis.add(s.headers[0]); }
+  buildChips(tab,s.headers); renderTable(tab);
+}
+
+function resetDefCols(tab){
+  const s=S[tab]; const cfg=CFG[tab];
+  s.vis=new Set(cfg.defCols.filter(c=>s.headers.includes(c)));
+  if(s.vis.size<3) s.headers.slice(0,15).forEach(h=>s.vis.add(h));
+  buildChips(tab,s.headers); renderTable(tab);
+}
+
+// ╔══════════════════════════════════════════╗
+// ║             FILTER                       ║
+// ╚══════════════════════════════════════════╝
+function doFilter(tab){
+  const s=S[tab]; const cfg=CFG[tab];
+  const srch=(document.getElementById('srch-'+tab)?.value||'').toLowerCase().trim();
+  
+  const fvals={};
+  cfg.filters.forEach(fk=>{
+    fvals[fk]=(document.getElementById(`f-${fk}-${tab}`)?.value||'');
+  });
+  
+  s.filtered=s.raw.filter(row=>{
+    for(const fk of cfg.filters){
+      if(fvals[fk] && row[cfg.filterCols[fk]]!==fvals[fk]) return false;
+    }
+    if(srch){
+      const txt=Object.values(row).join('§').toLowerCase();
+      if(!txt.includes(srch)) return false;
+    }
+    return true;
+  });
+  
+  if(s.sc){
+    const sd=s.sd;
+    s.filtered.sort((a,b)=>(a[s.sc]||'').localeCompare(b[s.sc]||'')*sd);
+  }
+  
+  s.page=1;
+  renderStats(tab);
+  renderTable(tab);
+  renderPgn(tab);
+}
+
+// ╔══════════════════════════════════════════╗
+// ║              STATS                       ║
+// ╚══════════════════════════════════════════╝
+const STATE_COLORS={
+  FINALIZADO:'#198754','EN PROCESO':'#0d6efd','EN CAMINO':'#0dcaf0',
+  PROGRAMADO:'#fd7e14',AUSENTE:'#ffc107',CANCELADO:'#dc3545',
+  REPROGRAMADO:'#6f42c1',REAGENDADO:'#6f42c1',REVISION:'#6c757d',
+  DERIVADO:'#6610f2',PENDIENTE:'#e0a800'
+};
+
+function renderStats(tab){
+  const s=S[tab];
+  const cnt={};
+  s.filtered.forEach(r=>{ const e=r.Estado||'—'; cnt[e]=(cnt[e]||0)+1; });
+  
+  let html=`
+    <div class="scard" style="border-left-color:var(--prim)">
+      <span class="slbl">Total filtrado</span><span class="sval">${s.filtered.length}</span>
+    </div>
+    <div class="scard" style="border-left-color:#aaa">
+      <span class="slbl">Base total</span><span class="sval">${s.raw.length}</span>
+    </div>`;
+  
+  Object.entries(cnt).sort((a,b)=>b[1]-a[1]).forEach(([e,n])=>{
+    const col=STATE_COLORS[e.toUpperCase()]||'#6c757d';
+    html+=`<div class="scard" style="border-left-color:${col}">
+      <span class="slbl" title="${escH(e)}">${escH(e)}</span>
+      <span class="sval" style="color:${col}">${n}</span>
+    </div>`;
+  });
+  
+  document.getElementById('stats-'+tab).innerHTML=html;
+}
+
+// ╔══════════════════════════════════════════╗
+// ║           RENDER TABLE                   ║
+// ╚══════════════════════════════════════════╝
+function renderTable(tab){
+  const s=S[tab]; const cfg=CFG[tab];
+  const cols=s.headers.filter(h=>s.vis.has(h));
+  const start=(s.page-1)*s.ps;
+  const page=s.filtered.slice(start,start+s.ps);
+  
+  const th=document.getElementById('th-'+tab);
+  const tb=document.getElementById('tb-'+tab);
+  const em=document.getElementById('em-'+tab);
+  const ti=document.getElementById('ti-'+tab);
+  
+  // Header
+  th.innerHTML='<tr>'+cols.map(c=>{
+    const sc=s.sc===c?(s.sd===1?' asc':' dsc'):'';
+    return `<th class="${sc}" onclick="sortBy('${tab}','${c}')">${escH(c)}</th>`;
+  }).join('')+'</tr>';
+  
+  if(!page.length){
+    tb.innerHTML=''; em.style.display='block';
+    ti.textContent=`Sin resultados (${s.filtered.length} total)`;
+    return;
+  }
+  
+  em.style.display='none';
+  const end=Math.min(start+s.ps, s.filtered.length);
+  ti.textContent=`Mostrando ${start+1}–${end} de ${s.filtered.length} registros`;
+  
+  tb.innerHTML=page.map(row=>{
+    const cells=cols.map(c=>{
+      const v=row[c]||'';
+      if(cfg.badgeCols.has(c)&&v) return `<td>${badge(v)}</td>`;
+      return `<td title="${escH(v)}">${escH(v)}</td>`;
+    }).join('');
+    return `<tr>${cells}</tr>`;
+  }).join('');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║           PAGINATION                     ║
+// ╚══════════════════════════════════════════╝
+function renderPgn(tab){
+  const s=S[tab];
+  const total=s.filtered.length;
+  const tp=Math.max(1,Math.ceil(total/s.ps));
+  const cur=s.page;
+  const el=document.getElementById('pg-'+tab);
+  if(tp<=1){el.innerHTML='';return;}
+  
+  let h=`<button class="pgbtn" onclick="goPage('${tab}',1)" ${cur===1?'disabled':''}>«</button>`;
+  h+=`<button class="pgbtn" onclick="goPage('${tab}',${cur-1})" ${cur===1?'disabled':''}>‹</button>`;
+  
+  const lo=Math.max(1,cur-2), hi=Math.min(tp,cur+2);
+  if(lo>1) h+=`<button class="pgbtn" onclick="goPage('${tab}',1)">1</button>${lo>2?'<span class="pginfo">…</span>':''}`;
+  for(let p=lo;p<=hi;p++) h+=`<button class="pgbtn${p===cur?' on':''}" onclick="goPage('${tab}',${p})">${p}</button>`;
+  if(hi<tp) h+=`${hi<tp-1?'<span class="pginfo">…</span>':''}<button class="pgbtn" onclick="goPage('${tab}',${tp})">${tp}</button>`;
+  
+  h+=`<button class="pgbtn" onclick="goPage('${tab}',${cur+1})" ${cur===tp?'disabled':''}>›</button>`;
+  h+=`<button class="pgbtn" onclick="goPage('${tab}',${tp})" ${cur===tp?'disabled':''}>»</button>`;
+  h+=`<span class="pginfo">Pág ${cur}/${tp} · ${total} registros</span>`;
+  el.innerHTML=h;
+}
+
+function goPage(tab,p){
+  const s=S[tab]; const tp=Math.ceil(s.filtered.length/s.ps);
+  s.page=Math.max(1,Math.min(tp,p));
+  renderTable(tab); renderPgn(tab);
+  document.getElementById('th-'+tab).closest('.tcard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function sortBy(tab,col){
+  const s=S[tab];
+  if(s.sc===col) s.sd*=-1; else{s.sc=col;s.sd=1;}
+  doFilter(tab);
+}
+
+// ╔══════════════════════════════════════════╗
+// ║           FILE HANDLING                  ║
+// ╚══════════════════════════════════════════╝
+function triggerPick(tab){ document.getElementById('file-'+tab).click(); }
+
+function onFilePick(e,tab){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>loadData(tab,ev.target.result,f.name);
+  r.readAsText(f,'UTF-8');
+}
+
+function onDragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag'); }
+function onDragLeave(e){ e.currentTarget.classList.remove('drag'); }
+
+function onDrop(e,tab){
+  e.preventDefault(); e.currentTarget.classList.remove('drag');
+  const f=e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>loadData(tab,ev.target.result,f.name);
+  r.readAsText(f,'UTF-8');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║          CLEAR / RESET                   ║
+// ╚══════════════════════════════════════════╝
+function clearF(tab){
+  const cfg=CFG[tab];
+  document.getElementById('srch-'+tab).value='';
+  cfg.filters.forEach(fk=>{
+    const el=document.getElementById(`f-${fk}-${tab}`); if(el) el.value='';
+  });
+  doFilter(tab);
+}
+
+function resetTab(tab){
+  if(!confirm(`¿Cargar un nuevo CSV de ${tab.toUpperCase()}?\nSe perderán los datos actuales.`)) return;
+  const s=S[tab];
+  s.raw=[];s.filtered=[];s.headers=[];s.vis=new Set();s.page=1;s.sc=null;s.sd=1;
+  document.getElementById('up-'+tab).style.display='block';
+  document.getElementById('dp-'+tab).style.display='none';
+  document.getElementById('cnt-'+tab).textContent='0';
+  document.getElementById('file-'+tab).value='';
+  document.getElementById('hdrMeta').textContent='Sin datos cargados';
+}
+
+function toggleCT(tab){
+  document.getElementById('ct-'+tab).classList.toggle('on');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║           EXPORT EXCEL                   ║
+// ╚══════════════════════════════════════════╝
+function doExport(tab){
+  const s=S[tab];
+  if(!s.filtered.length){alert('No hay datos para exportar.');return;}
+  const cols=s.headers.filter(h=>s.vis.has(h));
+  const rows=s.filtered.map(row=>{
+    const o={}; cols.forEach(c=>{o[c]=row[c]||'';}); return o;
+  });
+  const ws=XLSX.utils.json_to_sheet(rows,{header:cols});
+  // Ajuste ancho columnas
+  const wscols=cols.map(c=>({wch:Math.max(c.length,10)}));
+  ws['!cols']=wscols;
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,tab.toUpperCase().slice(0,31));
+  const d=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`PeruFibra_${tab}_${d}.xlsx`);
+}
+
+// ╔══════════════════════════════════════════╗
+// ║            TAB SWITCH                    ║
+// ╚══════════════════════════════════════════╝
+function switchTab(tab){
+  ['altas','averias'].forEach((t,i)=>{
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('on',t===tab);
+    document.getElementById('tab-'+t).classList.toggle('on',t===tab);
+  });
+}
+
+// ╔══════════════════════════════════════════╗
+// ║              UTILS                       ║
+// ╚══════════════════════════════════════════╝
+function escH(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
